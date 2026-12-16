@@ -35,6 +35,11 @@ jobs:
   build:
     name: Build ${{ matrix.target }}
     runs-on: ubuntu-24.04
+    # ccache：GitHub 每次重建交叉工具链，gcc 时间戳变化会让默认 mtime 校验全部失效
+    env:
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: file_macro,locale,time_macros
+      CCACHE_MAXSIZE: 4G
     timeout-minutes: 360
     strategy:
       fail-fast: false
@@ -145,14 +150,15 @@ jobs:
           restore-keys: |
             zwrt-dl-${{ matrix.target }}-
 
-      # ccache key 绑源码 SOURCE_SHA，不绑 builder 的 github.sha：
-      # 只改 config 不动源码时仍能稳定命中同一份编译缓存。
+      # restore 靠「机型 + SOURCE_SHA」前缀命中；key 末尾带 run_id，
+      # 保证每次构建（即使命中）都能把新对象作为增量写回（GitHub 缓存同 key 不可覆盖）。
       - name: Cache ccache
         uses: actions/cache@v4
         with:
           path: openwrt/.ccache
-          key: zwrt-ccache-${{ matrix.target }}-${{ env.SOURCE_SHA }}
+          key: zwrt-ccache-${{ matrix.target }}-${{ env.SOURCE_SHA }}-${{ github.run_id }}
           restore-keys: |
+            zwrt-ccache-${{ matrix.target }}-${{ env.SOURCE_SHA }}-
             zwrt-ccache-${{ matrix.target }}-
 
       - name: Install feeds
@@ -183,11 +189,18 @@ jobs:
 
       - name: Download sources
         working-directory: openwrt
-        run: make download -j"$(nproc)"
+        run: |
+          make download -j"$(nproc)"
+          # 残缺/空文件不能进缓存，否则下次构建在解压阶段失败
+          find dl -size -1024c -exec rm -f {} \;
 
       - name: Build ${{ matrix.target }}
         working-directory: openwrt
-        run: make -j"$(nproc)"
+        run: |
+          CCACHE_DIR="$PWD/.ccache" ccache -z || true
+          make -j"$(nproc)" || make -j1 V=s
+          echo "===== ccache 命中率统计 ====="
+          CCACHE_DIR="$PWD/.ccache" ccache -s || true
 
       # 编译失败时把 OpenWrt 的逐包日志留下来，不用再等一轮 1h 构建才看到根因
       - name: Upload build logs on failure
@@ -278,13 +291,15 @@ jobs:
           for f in release/*; do
             [ -f "$f" ] && files+=("$f")
           done
+          SOURCE_LINE=$(sed -n 's/^Built from fork source //p' release/SOURCE.txt | head -1)
+          NOTES=$(printf 'Source: `hanley520/ZWRT@%s`\nConfigs: `configs/sg350h.config`, `configs/g7615av5.config`\n' "$SOURCE_LINE")
           args=(
             "$RELEASE_TAG"
             "${files[@]}"
             --repo "$GITHUB_REPOSITORY"
             --target "$GITHUB_SHA"
             --title "ZWRT $RELEASE_TAG"
-            --generate-notes
+            --notes "$NOTES"
           )
           if [ "$PRERELEASE" = true ]; then
             args+=(--prerelease)

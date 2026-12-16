@@ -20,7 +20,7 @@ README.md
 ## 为什么拆出来
 
 - 上游 `fxfall/ZWRT` next 更新快（12-14 33 条、12-15 25 条）；旧流程每次出包都要 fetch → merge → push → dispatch，push 还会触发 fork 的 `zwrt-ci-gate.yml` 失败。
-- 新流程**只有改 `SOURCE` 才换源码**，构建与上游解耦；ccache 按源码 SHA 命中，不随 builder 提交漂移。
+- 新流程**只有改 `SOURCE` 才换源码**，构建与上游解耦；ccache restore 按「机型 + 源码 SHA」命中，不随 builder 提交漂移；key 末尾带 `run_id`，保证每次构建都能把新对象作为增量写回。
 - 全部定制（configs / feeds / Argon 补丁 / workflow）都在 builder 仓；fork `hanley520/ZWRT` 仅作纯上游镜像，不再需要 merge 上游或维护自有 commit。
 - Release 发在 builder 仓，用 `github.token`，不需要跨仓 PAT。
 
@@ -85,6 +85,6 @@ LXC 机上用法与排障见 `../ZWRT-SG350H/LXC-依赖链与运行环境.md`。
 | 源码 | checkout 自身仓库，随 merge/push 滚动 | clone 纯上游镜像到 `SOURCE` 指定 SHA，再 `git apply patches/argon-theme.patch` |
 | 触发 | `workflow_dispatch`；merge push 还会触发 ci-gate 失败 | 仅 `workflow_dispatch`，不监听 push |
 | Argon | 无校验 | builder 补丁注入 + workflow 三处 grep 校验，失败即中止 |
-| ccache key | `github.sha` | `SOURCE_SHA`（源码不变则稳定命中） |
+| ccache key | `github.sha` | restore 前缀 `target+SOURCE_SHA`，key 末尾 `github.run_id`（可滚动回写） |
 | Release | 旧仓 | builder 仓（`github.token`） |
 | SOURCE.txt | 无 | 每机型分别产出，release job 校验一致后合并 |
