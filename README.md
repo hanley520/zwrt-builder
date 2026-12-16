@@ -8,7 +8,7 @@ configs/sg350h.config         # 含 12-15 LXC 补包（kmod-veth + 5 个 LXC app
 configs/g7615av5.config       # 同上
 feeds.conf.default            # 4 条锁定 SHA 的 feed，沿用当前 fork
 patches/argon-theme.patch     # Argon 三文件补丁，构建时 git apply 到源码
-SOURCE                        # 源码 SHA，默认 0aa12c8b8c92193ea0168962e795e865306f737d
+SOURCE                        # 源码 SHA，默认 15f21c4a1342346522f4a75b22f34eea509386d6
 README.md
 ```
 
@@ -55,7 +55,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.githu
 3. 若新版本改到了 Argon 三个文件的上下文，`git apply --check patches/argon-theme.patch` 会失败：在本地源码 clone 上重做三文件改动并导出 net diff，覆盖 `patches/argon-theme.patch`；workflow 的 apply 与三处 grep 校验会兜底。
 4. push builder 仓再 dispatch。上游新提交只是「可用」，不自动进包。
 
-> 12-15 23:48 现状：`hanley520/ZWRT` 远端 next = `0aa12c8b8c`（纯上游，含 #254）；`SOURCE` = 同一 SHA；Argon 定制在 `patches/argon-theme.patch`。`hanley520/zwrt-builder` `main` 已推送；v0.11 构建成功（run `49549936616`，约 2h27m，两机型 + release 全绿），Release v0.11 已发布（prerelease）。
+> 12-16 20:37 现状：`hanley520/ZWRT` 远端 next = `15f21c4a13`（上游 12-15 晚 + 12-16 早共 7 提交：PON 组播 offload、GN28L97 冷启动校准 #264、Mesh 全信道控制等）；`SOURCE` 已同步该 SHA。已实测 Argon 补丁在新基线上 `git apply --check` 干净通过（7 个提交均未碰补丁三文件），待出 v0.12。此前 v0.11 基于 `0aa12c8b8c` 构建成功（run `49549936616`，约 2h27m，两机型 + release 全绿，Release v0.11 为 prerelease）。
 > v0.10 构建已取消（run `49526585419`）；旧 fork 的 v0.9 Release 已随删除消失，本地留有 2 个 sysupgrade + manifest/buildinfo + sha256sums，2 个 `initramfs.itb` 未留档，已归档到 `../.archive/zwrt-v0.9-留存-20261215/`。
 
 Argon 校验（workflow 每次构建 `git apply patches/argon-theme.patch` 后自动执行，失败即中止）：
