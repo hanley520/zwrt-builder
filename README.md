@@ -12,7 +12,7 @@ SOURCE                        # 源码 SHA，默认 15f21c4a1342346522f4a75b22f3
 README.md
 ```
 
-设计依据见 `.archive/ZWRT-独立构建仓库评估-20261215.md`（决策定稿，已归档）。RTL 同构参考 `../rt9617c-builder/`。
+设计依据见 `.archive/ZWRT-独立构建仓库评估-20261215.md`（决策定稿，已归档）。RTL 同构参考 `../rtl9617c-builder/`。
 
 > **12-15 分离定案**：Argon 定制从 fork 移到本仓库 `patches/argon-theme.patch`（就是三文件净差异，`git apply` 实测可干净打在 `0aa12c8b8c` 上）；`hanley520/ZWRT` next 已回退为纯上游镜像 `0aa12c8b8c`，不带任何自有 commit。`SOURCE` 指向纯上游 SHA。构建时 workflow 自动 apply 补丁并做三处 grep 校验。
 > **12-15 首次构建通过**：`hanley520/zwrt-builder` 已建仓并推送，dispatch `v0.11`（run `49549936616`，prerelease）两机型与 release job 全部成功；产物已发布在 Release v0.11（两机型 sysupgrade/initramfs/manifest/buildinfo + `SOURCE.txt` + `sha256sums`）。
