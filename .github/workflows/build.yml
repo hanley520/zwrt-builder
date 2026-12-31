@@ -112,11 +112,19 @@ jobs:
       # 再校验三处 grep，防止补丁未生效或被上游改回。
       - name: Apply Argon theme patch
         run: |
-          git -C openwrt apply --verbose "$GITHUB_WORKSPACE/patches/argon-theme.patch"
+          # master 把主题迁移脚本移到 target/linux/zte/base-files/；next 仍在 zx279133/ 下
+          if [ -f openwrt/target/linux/zte/base-files/etc/uci-defaults/99-zx279133-theme ]; then
+            PATCH=argon-theme-master.patch
+          else
+            PATCH=argon-theme.patch
+          fi
+          echo "Applying $PATCH"
+          git -C openwrt apply --verbose "$GITHUB_WORKSPACE/patches/$PATCH"
 
       - name: Verify customizations (Argon / no Design)
         run: |
-          THEME=openwrt/target/linux/zte/zx279133/base-files/etc/uci-defaults/99-zx279133-theme
+          THEME=openwrt/target/linux/zte/base-files/etc/uci-defaults/99-zx279133-theme
+          [ -f "$THEME" ] || THEME=openwrt/target/linux/zte/zx279133/base-files/etc/uci-defaults/99-zx279133-theme
           MK1=openwrt/target/linux/zte/image/pon-onus.mk
           MK2=openwrt/target/linux/zte/image/routers.mk
           if [ ! -f "$THEME" ] || ! grep -q 'luci-static/argon' "$THEME"; then
