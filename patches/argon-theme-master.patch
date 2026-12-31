@@ -1,0 +1,46 @@
+--- a/target/linux/zte/image/pon-onus.mk
++++ b/target/linux/zte/image/pon-onus.mk
+@@ -36,7 +36,6 @@
+ 	$(ZTE_ONU_USB_PACKAGES) \
+ 	dnsmasq-full ip-full ip-bridge mdio-tools i2c-tools \
+ 	firewall4 \
+-	luci-theme-design \
+ 	ppp ppp-mod-pppoe \
+ 	odhcp6c odhcpd-ipv6only \
+ 	openssh-sftp-server \
+--- a/target/linux/zte/image/routers.mk
++++ b/target/linux/zte/image/routers.mk
+@@ -10,7 +10,6 @@
+ 	kmod-gpio-button-hotplug kmod-zte-rtl8372n \
+ 	kmod-usb-storage-uas kmod-loop \
+ 	dnsmasq-full ip-full firewall4 iperf3 \
+-	luci-theme-design \
+ 	ppp ppp-mod-pppoe \
+ 	odhcp6c odhcpd-ipv6only \
+ 	openssh-sftp-server \
+--- a/target/linux/zte/base-files/etc/uci-defaults/99-zx279133-theme
++++ b/target/linux/zte/base-files/etc/uci-defaults/99-zx279133-theme
+@@ -1,13 +1,15 @@
+ #!/bin/sh
+-# Fresh installs use Design. Migrate the previous board-default Bootstrap once,
+-# while preserving another theme selected by the user across upgrades.
++# Fresh installs use Argon. Design was removed from the image; migrate the old
++# board-default (Design/Bootstrap) once, while preserving a theme the user
++# explicitly selected across upgrades.
+ marker="$(uci -q get luci.main.zx279133_theme)"
+-[ "$marker" = design-v1 ] && exit 0
+-uci -q get luci.themes.Design >/dev/null || exit 0
++[ "$marker" = argon-v1 ] && exit 0
++uci -q get luci.themes.Argon >/dev/null || exit 0
+ current="$(uci -q get luci.main.mediaurlbase)"
+-if [ -z "$marker" ] || { [ "$marker" = 1 ] && [ "$current" = /luci-static/bootstrap ]; }; then
+-	uci -q set luci.main.mediaurlbase=/luci-static/design
+-fi
+-uci -q set luci.main.zx279133_theme=design-v1
++case "$current" in
++	""|/luci-static/bootstrap|/luci-static/design)
++		uci -q set luci.main.mediaurlbase=/luci-static/argon ;;
++esac
++uci -q set luci.main.zx279133_theme=argon-v1
+ uci -q commit luci
+ exit 0
